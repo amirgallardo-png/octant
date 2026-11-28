@@ -13,7 +13,7 @@ const CONFIG = Object.freeze({
   defaultTheme: 'neural',
   blend: { input: 3, output: 1 },     // blended price = (3 × input + 1 × output) / 4
   minBenchmarks: 5,                   // a model is "tracked" from this many benchmarks…
-  minCoverage: 0.85,                  // …and at least this share of all benchmarks
+  minCoverage: 0.5,                   // …and at least this share of all benchmarks (ODIN 5.15.1, option B d'Amir : 0.85 → 0.5)
   conflictThreshold: 4,               // normalized points between two sources = conflict
   anomalyZ: 3.5,                      // robust z-score threshold for suspicious results
   compareDays: 30,                    // "previous period" window
@@ -69,7 +69,7 @@ const KPI_DEFS = {
   value: { label: 'Meilleur perf/$', def: 'Indice Octant divisé par le prix mixte (3 parts d’entrée pour 1 part de sortie, en $ par million de tokens). Plus c’est haut, plus chaque dollar rapporte.' },
   records: { label: 'Records · 30 j', def: 'Nombre de benchmarks dont le meilleur score jamais mesuré a été battu au cours des 30 derniers jours.' },
   progress: { label: 'Rythme SOTA', def: 'Pente de la régression linéaire de l’indice du n°1 sur 12 mois, en points par mois. Mesure la vitesse de progression de l’état de l’art.' },
-  tracked: { label: 'Modèles suivis', def: 'Nombre de modèles couvrant assez de benchmarks pour être comparables (au moins 85 % des benchmarks, minimum 5). Seuil requis pour entrer au classement.' }
+  tracked: { label: 'Modèles suivis', def: 'Nombre de modèles couvrant assez de benchmarks pour être comparables (au moins 50 % des benchmarks, minimum 5). Seuil requis pour entrer au classement.' }
 };
 
 const SCENARIO_PRESETS = [
