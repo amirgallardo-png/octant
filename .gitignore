@@ -1,0 +1,18 @@
+# Le depot public ne contient QUE l'appli OCTANT (aucun test, aucune donnee en clair).
+*
+!.gitignore
+!.gitattributes
+!README.md
+!index.html
+!octant.js
+!octant-pc.js
+!octant-pc.css
+!crypto-odin.js
+!sw.js
+!manifest.webmanifest
+!icons/
+!icons/*
+!fonts/
+!fonts/*
+!vendor/
+!vendor/*
