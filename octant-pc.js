@@ -23,6 +23,13 @@ const FICHIER = (() => {
   const u = m && m.content;
   return u && /^https?:\/\/[^/]+\/octant\.chiffre\.json$/.test(u) ? u : DONNEES_PUBLIQUES;
 })();
+// 5.15.1 (demande d'Amir) : version NON chiffrée publiée par la Passerelle (benchmarks publics) → plus de phrase à taper.
+// Lue en premier ; si elle manque, la page retombe sur le fichier chiffré et la phrase (secours).
+const FICHIER_CLAIR = (() => {
+  const m = document.querySelector('meta[name="octant-donnees-clair"]');
+  const u = m && m.content;
+  return u && /^https?:\/\/[^/]+\/octant\.json$/.test(u) ? u : null;
+})();
 const NOM_SOURCE = 'Agent PC';
 const VIEUX_JOURS = 14;                         // au-delà : pastille orange « données anciennes »
 const RETOUR_MS = 5 * 60 * 1000;                // au retour sur l'appli, relire si la dernière lecture a plus de 5 min
@@ -136,7 +143,28 @@ async function essayer(phrase, opts = {}) {
   }
 }
 
+async function chargerClair({ manuel = false } = {}) {
+  if (!FICHIER_CLAIR || enCours) return false;
+  enCours = true; pastilleCharge(true);
+  try {
+    const r = await fetch(FICHIER_CLAIR, { cache: 'no-cache', credentials: 'omit', mode: 'cors', referrerPolicy: 'no-referrer' });
+    if (!r.ok) return false;
+    const p = await r.json();
+    if (!validatePayload(p).ok || !p.source || p.source.kind !== 'agent') return false;
+    PC = { p, horsLigne: r.headers.get('x-octant-cache') === '1' || !navigator.onLine, lu: Date.now() };
+    state.sources.forEach(s => { if (s.kind === 'demo') s.active = false; });
+    if (!ingestPayload(p, { kind: 'agent', name: NOM_SOURCE }).ok) return false;
+    fermerVerrou();
+    dataChanged(manuel ? `Données du PC actualisées · relevé du ${jjmm(releveDe(p))}` : '');
+    return true;
+  } catch { return false; } finally { enCours = false; pastilleCharge(false); }
+}
+
 function actualiser() {
+  if (FICHIER_CLAIR) { chargerClair({ manuel: true }).then(ok => { if (!ok) actualiserChiffre(); }); return; }
+  actualiserChiffre();
+}
+function actualiserChiffre() {
   const phrase = memoire.lire(CLE_PHRASE);
   if (!phrase) { ouvrirVerrou(); return; }
   essayer(phrase, { manuel: true });
@@ -187,10 +215,14 @@ $id('pcDemo').addEventListener('click', () => { fermerVerrou(); repliDemo(); });
 $id('pcBadge').addEventListener('click', actualiser);
 document.addEventListener('visibilitychange', () => {
   const phrase = memoire.lire(CLE_PHRASE);
-  if (document.visibilityState === 'visible' && PC && phrase && Date.now() - PC.lu > RETOUR_MS) essayer(phrase);
+  if (document.visibilityState === 'visible' && PC && Date.now() - PC.lu > RETOUR_MS) { if (FICHIER_CLAIR) chargerClair(); else if (phrase) essayer(phrase); }
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => { /* sans cache : marche en ligne */ });
 
-const phraseGardee = memoire.lire(CLE_PHRASE);
-if (phraseGardee) essayer(phraseGardee);
-else ouvrirVerrou();
+function demarrerChiffre() {
+  const phraseGardee = memoire.lire(CLE_PHRASE);
+  if (phraseGardee) essayer(phraseGardee);
+  else ouvrirVerrou();
+}
+if (FICHIER_CLAIR) chargerClair().then(ok => { if (!ok) demarrerChiffre(); });
+else demarrerChiffre();
